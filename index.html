@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-commerce Online Store</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f5f7;color:#222}
+header{background:#14532d;color:white;text-align:center;padding:18px}
+nav{background:#166534;padding:10px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+button{background:#15803d;color:white;border:0;padding:10px 14px;border-radius:6px;cursor:pointer;margin:3px}
+button:disabled{background:#999}
+input,textarea,select{width:100%;padding:11px;margin:7px 0 12px;border:1px solid #ccc;border-radius:6px}
+.container{max-width:1100px;margin:auto;padding:12px}
+.section{background:white;padding:15px;margin:14px 0;border-radius:10px;box-shadow:0 2px 6px #0001}
+.hidden{display:none!important}
+.main-categories,.sub-categories{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.main-categories button{background:#334155;font-weight:bold}
+.main-categories button.active{background:#15803d}
+.sub-categories button{background:#64748b}
+.sub-categories button.active{background:#ea580c}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.product{background:white;border:1px solid #ddd;border-radius:9px;padding:10px}
+.product img{width:100%;height:145px;object-fit:contain}
+.product h3{font-size:16px}
+.price{font-size:18px;color:#15803d;font-weight:bold}
+.old-price{color:#888;text-decoration:line-through;font-size:13px;margin-right:5px}
+.offer{color:red;font-weight:bold}
+.order-card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0}
+.danger{background:#dc2626}
+.secondary{background:#475569}
+.whatsapp{background:#128c7e}
+.status{color:green;font-weight:bold}
+#qr img{width:220px;max-width:100%}
+footer{background:#14532d;color:white;text-align:center;padding:15px}
+label{font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🛍️ E-commerce Online Store</h1>
+<p>Welcome to Our Online Shopping Store</p>
+</header>
+
+<nav>
+<button onclick="show('home')">Home</button>
+<button onclick="show('cart')">Cart (<span id="count">0</span>)</button>
+<button onclick="show('account')">Account / My Orders</button>
+<button onclick="show('adminLogin')">Admin Login</button>
+</nav>
+
+<div class="container">
+
+<section id="home" class="section">
+<h2>Our Products</h2>
+<input id="search" placeholder="🔍 Search Products..." oninput="displayProducts()">
+
+<h3>Main Categories</h3>
+<div id="mainCategories" class="main-categories"></div>
+
+<h3>Sub Categories</h3>
+<div id="subCategories" class="sub-categories"></div>
+
+<h3 id="categoryTitle">All Products</h3>
+<p id="productCount"></p>
+<div id="products" class="products"></div>
+</section>
+
+<!-- CUSTOMER ACCOUNT -->
+<section id="account" class="section hidden">
+<h2>👤 My Account – Order Status</h2>
+<p>Enter your registered mobile number to track orders.</p>
+
+<input id="trackPhone" type="tel" maxlength="10"
+inputmode="numeric" placeholder="Enter 10 digit mobile number">
+
+<button onclick="lookupOrders()">View My Orders</button>
+
+<div id="myOrders"></div>
+</section>
+
+<!-- CART -->
+<section id="cart" class="section hidden">
+<h2>🛒 Shopping Cart</h2>
+<div id="cartItems"></div>
+
+<h3>Total: ₹<span id="total">0.00</span></h3>
+
+<h3>Customer Details</h3>
+
+<input id="customer" placeholder="Customer Name">
+
+<input id="phone" type="tel" maxlength="10"
+inputmode="numeric" placeholder="10 Digit WhatsApp Number">
+
+<textarea id="address" placeholder="Delivery Address"></textarea>
+
+<input id="pincode" maxlength="6"
+inputmode="numeric" placeholder="6 Digit PIN Code">
+
+<button onclick="placeOrder()">Place Order</button>
+</section>
+
+<!-- PAYMENT -->
+<section id="payment" class="section hidden">
+<h2>UPI Payment</h2>
+
+<p>Order ID: <b id="orderId"></b></p>
+
+<h3>Amount: ₹<span id="amount"></span></h3>
+
+<div id="qr"></div>
+
+<button onclick="openUPI()">Open UPI App</button>
+
+<p>Payment remains pending until Admin verifies the actual payment.</p>
+
+<button class="secondary" onclick="show('home')">
+Continue Shopping
+</button>
+</section>
+
+<!-- ADMIN LOGIN -->
+<section id="adminLogin" class="section hidden">
+<h2>Admin Login</h2>
+
+<input id="adminEmail" type="email" placeholder="Admin Email">
+
+<input id="adminPassword" type="password" placeholder="Password">
+
+<button onclick="login()">Login</button>
+
+<p id="message"></p>
+</section>
+
+<!-- ADMIN DASHBOARD -->
+<section id="adminPanel" class="section hidden">
+
+<h2>Admin Dashboard</h2>
+
+<button class="danger" onclick="logout()">Logout</button>
+
+<div class="section">
+<h3>➕ Add New Product</h3>
+
+<label>Main Category</label>
+<select id="pMain" onchange="updateAdminSub()"></select>
+
+<label>Sub Category</label>
+<select id="pSub"></select>
+
+<label>Product Name</label>
+<input id="pname" placeholder="Product Name">
+
+<label>Original Price ₹</label>
+<input id="pprice" type="number" min="0.01">
+
+<label>Offer Price ₹</label>
+<input id="poffer" type="number" min="0.01">
+
+<label>Stock Quantity</label>
+<input id="pstock" type="number" min="0">
+
+<label>Product Image</label>
+<input id="pimage" type="file" accept="image/*">
+
+<button onclick="addProduct()">Add Product</button>
+</div>
+
+<div class="section">
+<h3>Manage Products</h3>
+<div id="adminProducts"></div>
+</div>
+
+<div class="section">
+<h3>Customer Orders</h3>
+<div id="adminOrders"></div>
+</div>
+
+</section>
+</div>
+
+<footer>
+<p>© 2026 E-commerce Online Store</p>
+</footer>
+
+<script>
+
+const ADMIN_EMAIL="admin@pothistore.com";
+const ADMIN_PASSWORD="Admin@123";
+const UPI_ID="kppothi679-1@okhdfcbank";
+
+const CATEGORIES={
+"Electronics":["Audio","Wearables","Cameras"],
+"Fashion":["Mens","Womens"],
+"Application":["Kitchen Appliances","Home Appliances"],
+"Mobile":["Smartphones","Mobile Accessories","Chargers"]
+};
+
+let products=load("products",[]);
+let orders=load("orders",[]);
+let cart=[];
+let isAdmin=false;
+let mainSelected="";
+let subSelected="";
+let currentOrder=null;
+
+function load(key,def){
+try{
+return JSON.parse(localStorage.getItem(key))??def;
+}catch(e){
+return def;
+}
+}
+
+function save(){
+try{
+localStorage.setItem("products",JSON.stringify(products));
+localStorage.setItem("orders",JSON.stringify(orders));
+return true;
+}catch(e){
+alert("Storage full. Use smaller product images.");
+return false;
+}
+}
+
+function getPrice(p){
+return Number(p.offerPrice??p.price);
+}
+
+function show(id){
+
+document.querySelectorAll(".container > section")
+.forEach(s=>s.classList.add("hidden"));
+
+if(id==="adminPanel"&&!isAdmin){
+id="adminLogin";
+}
+
+document.getElementById(id).classList.remove("hidden");
+
+if(id==="home")displayProducts();
+if(id==="cart")displayCart();
+
+if(id==="account"){
+document.getElementById("myOrders").innerHTML="";
+}
+
+if(id==="adminPanel")displayAdmin();
+}
+
+function initCategories(){
+
+let main=document.getElementById("mainCategories");
+main.innerHTML="";
+
+let all=document.createElement("button");
+all.textContent="All Categories";
+all.className=!mainSelected?"active":"";
+
+all.onclick=()=>{
+mainSelected="";
+subSelected="";
+displayProducts();
+};
+
+main.appendChild(all);
+
+Object.keys(CATEGORIES).forEach(c=>{
+
+let b=document.createElement("button");
+b.textContent=c;
+b.className=mainSelected===c?"active":"";
+
+b.onclick=()=>{
+mainSelected=c;
+subSelected="";
+displayProducts();
+};
+
+main.appendChild(b);
+});
+
+let subs=document.getElementById("subCategories");
+subs.innerHTML="";
+
+if(!mainSelected){
+subs.textContent="Select a Main Category";
+}else{
+
+let allSub=document.createElement("button");
+allSub.textContent="All "+mainSelected;
+allSub.className=!subSelected?"active":"";
+
+allSub.onclick=()=>{
+subSelected="";
+displayProducts();
+};
+
+subs.appendChild(allSub);
+
+CATEGORIES[mainSelected].forEach(s=>{
+
+let b=document.createElement("button");
+b.textContent=s;
+b.className=subSelected===s?"active":"";
+
+b.onclick=()=>{
+subSelected=s;
+displayProducts();
+};
+
+subs.appendChild(b);
+});
+}
+}
+
+function updateAdminSub(){
+
+let main=document.getElementById("pMain").value;
+let sub=document.getElementById("pSub");
+let old=sub.value;
+
+sub.innerHTML="";
+
+(CATEGORIES[main]||[]).forEach(s=>{
+let o=document.createElement("option");
+o.value=s;
+o.textContent=s;
+sub.appendChild(o);
+});
+
+if(CATEGORIES[main].includes(old)){
+sub.value=old;
+}
+}
+
+function initAdminCategories(){
+
+let select=document.getElementById("pMain");
+let old=select.value;
+
+select.innerHTML="";
+
+Object.keys(CATEGORIES).forEach(c=>{
+let o=document.createElement("option");
+o.value=c;
+o.textContent=c;
+select.appendChild(o);
+});
+
+if(CATEGORIES[old]){
+select.value=old;
+}
+
+updateAdminSub();
+}
+
+function displayProducts(){
+
+initCategories();
+
+let search=document.getElementById("search").value.toLowerCase().trim();
+
+let filtered=products.filter(p=>
+String(p.name).toLowerCase().includes(search)&&
+(!mainSelected||p.main===mainSelected)&&
+(!subSelected||p.sub===subSelected)
+);
+
+document.getElementById("categoryTitle").textContent=
+subSelected||mainSelected||"All Products";
+
+document.getElementById("productCount").textContent=
+"Showing "+filtered.length+" Product(s)";
+
+let box=document.getElementById("products");
+box.innerHTML="";
+
+if(!filtered.length){
+box.textContent="No products found. Please select another category.";
+return;
+}
+
+filtered.forEach(p=>{
+
+let div=document.createElement("div");
+div.className="product";
+
+let img=document.createElement("img");
+img.src=p.image||"";
+img.alt=p.name;
+
+let name=document.createElement("h3");
+name.textContent=p.name;
+
+let cat=document.createElement("p");
+cat.textContent=(p.main||"")+(p.sub?" / "+p.sub:"");
+
+let price=document.createElement("p");
+price.className="price";
+
+let original=Number(p.price);
+let offerPrice=getPrice(p);
+
+if(offerPrice<original){
+
+let old=document.createElement("span");
+old.className="old-price";
+old.textContent="₹"+original.toFixed(2);
+
+price.append(old," ₹"+offerPrice.toFixed(2));
+
+}else{
+price.textContent="₹"+offerPrice.toFixed(2);
+}
+
+let offer=document.createElement("p");
+offer.className="offer";
+
+offer.textContent=offerPrice<original?
+"Save ₹"+(original-offerPrice).toFixed(2):"";
+
+let stock=document.createElement("p");
+stock.textContent="Stock: "+p.stock;
+
+let btn=document.createElement("button");
+btn.textContent="Add to Cart";
+btn.disabled=Number(p.stock)<=0;
+btn.onclick=()=>addCart(p.id);
+
+div.append(img,name,cat,price,offer,stock,btn);
+box.appendChild(div);
+
+});
+}
+
+function addCart(id){
+
+let p=products.find(x=>x.id===id);
+if(!p)return;
+
+let item=cart.find(x=>x.id===id);
+
+if(item){
+
+if(item.quantity>=Number(p.stock)){
+alert("Stock limit reached");
+return;
+}
+
+item.quantity++;
+
+}else{
+cart.push({...p,quantity:1});
+}
+
+updateCount();
+alert("Product added to cart");
+}
+
+function updateCount(){
+
+document.getElementById("count").textContent=
+cart.reduce((a,b)=>a+b.quantity,0);
+
+}
+
+function displayCart(){
+
+let box=document.getElementById("cartItems");
+box.innerHTML="";
+
+let total=0;
+
+if(!cart.length){
+box.textContent="Your cart is empty.";
+}
+
+cart.forEach(item=>{
+
+let price=getPrice(item);
+total+=price*item.quantity;
+
+let div=document.createElement("div");
+div.className="order-card";
+
+let info=document.createElement("p");
+info.textContent=item.name+" × "+item.quantity+
+" = ₹"+(price*item.quantity).toFixed(2);
+
+let remove=document.createElement("button");
+remove.textContent="Remove";
+remove.className="danger";
+
+remove.onclick=()=>{
+cart=cart.filter(x=>x.id!==item.id);
+updateCount();
+displayCart();
+};
+
+div.append(info,remove);
+box.appendChild(div);
+
+});
+
+document.getElementById("total").textContent=total.toFixed(2);
+
+}
+
+/* CUSTOMER MY ORDERS */
+
+function lookupOrders(){
+
+let phone=document.getElementById("trackPhone").value.trim();
+let box=document.getElementById("myOrders");
+
+box.innerHTML="";
+
+if(!/^[0-9]{10}$/.test(phone)){
+box.textContent="Please enter a valid 10-digit mobile number.";
+return;
+}
+
+let matches=orders.filter(o=>
+String(o.phone)===phone
+).slice().reverse();
+
+if(!matches.length){
+box.textContent="No orders found for this mobile number.";
+return;
+}
+
+matches.forEach(o=>{
+
+let card=document.createElement("div");
+card.className="order-card";
+
+let heading=document.createElement("h3");
+heading.textContent="Order ID: "+o.id;
+
+let date=document.createElement("p");
+date.textContent="Order Date: "+o.date;
+
+let items=document.createElement("p");
+items.textContent="Products: "+
+o.items.map(x=>x.name+" × "+x.quantity).join(", ");
+
+let total=document.createElement("p");
+total.textContent="Total: ₹"+Number(o.total).toFixed(2);
+
+let payment=document.createElement("p");
+payment.textContent="Payment Status: "+(o.payment||"Payment Pending");
+
+let status=document.createElement("p");
+status.className="status";
+status.textContent="Order Status: "+(o.status||"Order Placed");
+
+card.append(heading,date,items,total,payment,status);
+box.appendChild(card);
+
+});
+
+}
+
+/* PLACE ORDER */
+
+function placeOrder(){
+
+if(!cart.length){
+alert("Cart is empty");
+return;
+}
+
+let name=document.getElementById("customer").value.trim();
+let phone=document.getElementById("phone").value.trim();
+let address=document.getElementById("address").value.trim();
+let pin=document.getElementById("pincode").value.trim();
+
+if(!name||!phone||!address||!pin){
+alert("Enter all customer details");
+return;
+}
+
+if(!/^[0-9]{10}$/.test(phone)){
+alert("Enter valid 10 digit phone number");
+return;
+}
+
+if(!/^[0-9]{6}$/.test(pin)){
+alert("Enter valid PIN code");
+return;
+}
+
+for(let item of cart){
+
+let p=products.find(x=>x.id===item.id);
+
+if(!p||Number(p.stock)<item.quantity){
+alert("Insufficient stock: "+item.name);
+return;
+}
+
+}
+
+let total=cart.reduce((a,b)=>a+getPrice(b)*b.quantity,0);
+
+let order={
+id:"ORD"+Date.now(),
+name,
+phone,
+address,
+pincode:pin,
+
+items:cart.map(x=>({
+id:x.id,
+name:x.name,
+price:Number(x.price),
+offerPrice:getPrice(x),
+quantity:x.quantity
+})),
+
+total,
+payment:"Payment Pending",
+status:"Order Placed",
+date:new Date().toLocaleString()
+};
+
+let upi="upi://pay?pa="+encodeURIComponent(UPI_ID)+
+"&pn="+encodeURIComponent("Pothi Online Store")+
+"&am="+total.toFixed(2)+
+"&cu=INR&tn="+encodeURIComponent(order.id);
+
+order.upi=upi;
+
+orders.push(order);
+
+if(!save()){
+orders.pop();
+return;
+}
+
+currentOrder=order;
+
+document.getElementById("orderId").textContent=order.id;
+document.getElementById("amount").textContent=total.toFixed(2);
+
+let qr=document.getElementById("qr");
+qr.innerHTML="";
+
+let img=document.createElement("img");
+img.alt="UPI Payment QR Code";
+
+img.src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data="+
+encodeURIComponent(upi);
+
+qr.appendChild(img);
+
+cart=[];
+updateCount();
+
+["customer","phone","address","pincode"].forEach(id=>{
+document.getElementById(id).value="";
+});
+
+show("payment");
+
+}
+
+function openUPI(){
+
+if(currentOrder&&currentOrder.upi){
+window.location.href=currentOrder.upi;
+}else{
+alert("No current payment order found.");
+}
+
+}
+
+/* ADMIN LOGIN */
+
+function login(){
+
+let email=document.getElementById("adminEmail").value.trim();
+let password=document.getElementById("adminPassword").value;
+
+if(email===ADMIN_EMAIL&&password===ADMIN_PASSWORD){
+
+isAdmin=true;
+
+document.getElementById("message").textContent="Login Successful";
+document.getElementById("adminPassword").value="";
+
+show("adminPanel");
+
+}else{
+
+document.getElementById("message").textContent=
+"Incorrect Email or Password";
+
+}
+
+}
+
+function logout(){
+
+isAdmin=false;
+show("home");
+
+}
+
+/* ADD PRODUCT */
+
+function addProduct(){
+
+if(!isAdmin)return;
+
+let main=document.getElementById("pMain").value;
+let sub=document.getElementById("pSub").value;
+let name=document.getElementById("pname").value.trim();
+
+let price=Number(document.getElementById("pprice").value);
+let offer=Number(document.getElementById("poffer").value);
+let stock=Number(document.getElementById("pstock").value);
+
+let file=document.getElementById("pimage").files[0];
+
+if(!name||!main||!sub||
+!Number.isFinite(price)||price<=0||
+!Number.isFinite(offer)||offer<=0||
+offer>price||!Number.isInteger(stock)||stock<0||!file){
+
+alert("Enter all valid product details. Offer must not exceed original price.");
+return;
+
+}
+
+if(!file.type.startsWith("image/")){
+alert("Select a valid image");
+return;
+}
+
+if(file.size>1500000){
+alert("Image must be below 1.5 MB");
+return;
+}
+
+let reader=new FileReader();
+
+reader.onload=()=>{
+
+let p={
+id:Date.now(),
+main,
+sub,
+name,
+price,
+offerPrice:offer,
+stock,
+image:reader.result
+};
+
+products.push(p);
+
+if(!save()){
+products.pop();
+return;
+}
+
+["pname","pprice","poffer","pstock","pimage"].forEach(id=>{
+document.getElementById(id).value="";
+});
+
+displayProducts();
+displayAdmin();
+
+alert("Product added successfully");
+
+};
+
+reader.onerror=()=>alert("Image upload failed");
+
+reader.readAsDataURL(file);
+
+}
+
+/* ADMIN DASHBOARD */
+
+function displayAdmin(){
+
+if(!isAdmin)return;
+
+initAdminCategories();
+
+let box=document.getElementById("adminProducts");
+box.innerHTML="";
+
+if(!products.length){
+box.textContent="No products added.";
+}
+
+products.forEach(p=>{
+
+let div=document.createElement("div");
+div.className="order-card";
+
+let info=document.createElement("p");
+
+info.textContent=p.name+" | "+p.main+" / "+p.sub+
+" | Original ₹"+Number(p.price).toFixed(2)+
+" | Offer ₹"+getPrice(p).toFixed(2)+
+" | Stock "+p.stock;
+
+let stock=document.createElement("input");
+stock.type="number";
+stock.min="0";
+stock.value=p.stock;
+stock.placeholder="Update Stock";
+
+let update=document.createElement("button");
+update.textContent="Update Stock";
+
+update.onclick=()=>{
+
+let n=Number(stock.value);
+
+if(!Number.isInteger(n)||n<0){
+alert("Enter valid stock");
+return;
+}
+
+let old=p.stock;
+p.stock=n;
+
+if(!save()){
+p.stock=old;
+return;
+}
+
+displayAdmin();
+displayProducts();
+
+alert("Stock updated");
+
+};
+
+let del=document.createElement("button");
+del.textContent="Delete Product";
+del.className="danger";
+
+del.onclick=()=>{
+
+if(!confirm("Delete this product?"))return;
+
+let old=products;
+products=products.filter(x=>x.id!==p.id);
+
+if(!save()){
+products=old;
+return;
+}
+
+displayAdmin();
+displayProducts();
+
+};
+
+div.append(info,stock,update,del);
+box.appendChild(div);
+
+});
+
+/* CUSTOMER ORDERS */
+
+let ob=document.getElementById("adminOrders");
+ob.innerHTML="";
+
+if(!orders.length){
+ob.textContent="No customer orders.";
+}
+
+orders.slice().reverse().forEach(o=>{
+
+let div=document.createElement("div");
+div.className="order-card";
+
+let info=document.createElement("p");
+
+info.textContent="Order: "+o.id+
+" | Customer: "+o.name+
+" | Phone: "+o.phone+
+" | Total: ₹"+Number(o.total).toFixed(2);
+
+let address=document.createElement("p");
+address.textContent="Address: "+o.address+" | PIN: "+o.pincode;
+
+let items=document.createElement("p");
+items.textContent="Products: "+
+o.items.map(x=>x.name+" × "+x.quantity).join(", ");
+
+let payment=document.createElement("p");
+payment.textContent="Payment: "+o.payment;
+
+let status=document.createElement("p");
+status.textContent="Order Status: "+o.status;
+
+let date=document.createElement("p");
+date.textContent="Date: "+o.date;
+
+div.append(info,address,items,payment,status,date);
+
+/* UPDATE ORDER STATUS */
+
+let statusLabel=document.createElement("label");
+statusLabel.textContent="Update Order Status";
+
+let statusSelect=document.createElement("select");
+
+["Order Placed","Confirmed","Packed","Shipped",
+"Out for Delivery","Delivered","Cancelled"].forEach(value=>{
+
+let option=document.createElement("option");
+option.value=value;
+option.textContent=value;
+statusSelect.appendChild(option);
+
+});
+
+statusSelect.value=o.status||"Order Placed";
+
+let updateStatus=document.createElement("button");
+updateStatus.textContent="Save Order Status";
+
+updateStatus.onclick=()=>{
+
+let oldStatus=o.status;
+o.status=statusSelect.value;
+
+if(!save()){
+o.status=oldStatus;
+return;
+}
+
+displayAdmin();
+
+alert("Order status updated successfully.");
+
+};
+
+div.append(statusLabel,statusSelect,updateStatus);
+
+/* VERIFY PAYMENT */
+
+if(o.payment!=="Payment Verified"){
+
+let verify=document.createElement("button");
+verify.textContent="Mark Payment Verified";
+
+verify.onclick=()=>{
+
+if(!confirm("Have you verified the actual payment in your bank/UPI account?")){
+return;
+}
+
+let oldPayment=o.payment;
+let oldStatus=o.status;
+
+o.payment="Payment Verified";
+o.status="Confirmed";
+
+if(!save()){
+o.payment=oldPayment;
+o.status=oldStatus;
+return;
+}
+
+displayAdmin();
+sendWhatsApp(o);
+
+};
+
+div.appendChild(verify);
+
+}else{
+
+let verified=document.createElement("p");
+verified.className="status";
+verified.textContent="✓ Payment Verified";
+
+div.appendChild(verified);
+
+let wa=document.createElement("button");
+wa.className="whatsapp";
+wa.textContent="Send WhatsApp Confirmation";
+wa.onclick=()=>sendWhatsApp(o);
+
+div.appendChild(wa);
+
+}
+
+ob.appendChild(div);
+
+});
+
+}
+
+/* WHATSAPP */
+
+function sendWhatsApp(o){
+
+let list=o.items.map(x=>
+x.name+" x "+x.quantity+
+" = Rs."+(Number(x.offerPrice??x.price)*x.quantity).toFixed(2)
+).join("\n");
+
+let message="Hello "+o.name+
+"\nYour order is CONFIRMED!\n"+
+"Order ID: "+o.id+
+"\nProducts:\n"+list+
+"\nTotal: Rs."+Number(o.total).toFixed(2)+
+"\nPayment: Verified\nThank you for shopping!";
+
+window.open("https://wa.me/91"+o.phone+
+"?text="+encodeURIComponent(message),"_blank");
+
+}
+
+/* SAMPLE PRODUCTS */
+
+const samples=[
+
+["Electronics","Audio","Bluetooth Speaker",999,799,"https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500"],
+
+["Electronics","Audio","Headphones",1599,1299,"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500"],
+
+["Electronics","Wearables","Smart Watch",1999,1599,"https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500"],
+
+["Electronics","Wearables","Fitness Watch",2499,1999,"https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?w=500"],
+
+["Electronics","Cameras","Digital Camera",5999,4999,"https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500"],
+
+["Electronics","Cameras","Camera Lens",3999,3499,"https://images.unsplash.com/photo-1510127034890-1e5896e7c6b7?w=500"],
+
+["Fashion","Mens","Men T-Shirt",699,499,"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=500"],
+
+["Fashion","Mens","Men Shoes",1299,999,"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500"],
+
+["Fashion","Womens","Women shree",1299,999,"https://res.cloudinary.com/xcsiqgnd/image/upload/v1798043399/1789038127267.jpg"],
+
+["Fashion","Womens","Women Handbag",1199,899,"https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=500"],
+
+["Fashion","Womens","Women Sunglasses",599,399,"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500"],
+
+["Application","Kitchen Appliances","Mixer Grinder",2499,1999,"https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=500"],
+
+["Application","Kitchen Appliances","Electric Kettle",1199,899,"https://images.unsplash.com/photo-1594213114663-d94db9b1719e?w=500"],
+
+["Application","Home Appliances","Table Lamp",799,599,"https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500"],
+
+["Application","Home Appliances","Fan",1799,1499,"https://images.unsplash.com/photo-1524230572899-a752b3835840?w=500"],
+
+["Mobile","Smartphones","Smartphone",14999,12999,"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500"],
+
+["Mobile","Smartphones","Android Phone",17999,15999,"https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=500"],
+
+["Mobile","Mobile Accessories","Mobile Cover",299,199,"https://images.unsplash.com/photo-1601593346740-925612772716?w=500"],
+
+["Mobile","Mobile Accessories","Power Bank",1299,999,"https://images.unsplash.com/photo-1609592424765-5c7cbb8c4d91?w=500"],
+
+["Mobile","Chargers","Mobile Charger",499,399,"https://images.unsplash.com/photo-1583394838336-acd977736f90?w=500"],
+
+["Mobile","Chargers","Fast Charger",799,599," https://cdn.imagetourls.com/uploads/tyImg/10Mkd8jvT.jpg=500"]
+
+];
+
+if(!localStorage.getItem("pothiSamplesAdded")){
+
+let oldProducts=[...products];
+
+samples.forEach((s,i)=>{
+
+products.push({
+id:Date.now()+i,
+main:s[0],
+sub:s[1],
+name:s[2],
+price:s[3],
+offerPrice:s[4],
+stock:10,
+image:s[5]
+});
+
+});
+
+if(save()){
+localStorage.setItem("pothiSamplesAdded","yes");
+}else{
+products=oldProducts;
+}
+
+}
+
+initAdminCategories();
+displayProducts();
+updateCount();
+
+</script>
+</body>
+</html>
